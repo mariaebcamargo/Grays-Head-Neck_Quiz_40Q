@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Head & Neck – 40Q Interactive Quiz (Single‑Question Mode)</title>
+<style>
+  :root { --bg:#0b0c10; --card:#121318; --ink:#e8ecf1; --muted:#a9b3be; --accent:#6ee7ff; --right:#19d27d; --wrong:#ff5f6d; }
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(180deg,#0b0c10,#0f1120);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif}
+  .wrap{max-width:960px;margin:32px auto;padding:16px}
+  .card{background:var(--card);border:1px solid #1f2333;border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  h1{font-size:28px;margin:0 0 4px}
+  .subtitle{color:var(--muted);margin:0 0 16px}
+  .controls{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 18px}
+  .btn{appearance:none;border:1px solid #2a3147;background:#11152a;color:var(--ink);padding:10px 14px;border-radius:10px;cursor:pointer;transition:.18s}
+  .btn:hover{transform:translateY(-1px);border-color:#3a4361}
+  .btn.primary{background:linear-gradient(90deg,#1d6fff,#20b2ff);border-color:transparent}
+  .btn.ghost{background:transparent}
+  .meter{height:10px;background:#161a2e;border-radius:999px;overflow:hidden}
+  .fill{height:100%;width:0;background:linear-gradient(90deg,#1d6fff,#20b2ff);transition:width .25s ease}
+  .qnum{font-weight:700;color:#9cc0ff} .topic{color:#9de1ff;font-weight:600}
+  .question{font-size:18px;margin:4px 0 10px}
+  .choices{display:grid;gap:10px;margin:12px 0}
+  .choice{border:1px solid #2a3147;border-radius:12px;padding:10px;display:flex;gap:10px;align-items:flex-start;background:#0f1326;cursor:pointer;transition:.18s}
+  .choice:hover{border-color:#3a4361}
+  .choice input{margin-top:4px}
+  .choice.correct{border-color:var(--right);background:#0f241a}
+  .choice.incorrect{border-color:var(--wrong);background:#241218}
+  .explain{margin-top:10px;padding:12px;border-left:4px solid #2a3147;background:#0f142a;border-radius:8px}
+  .explain.correct{border-left-color:var(--right)}
+  .explain.incorrect{border-left-color:var(--wrong)}
+  .muted{color:var(--muted)}
+  .footer{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;flex-wrap:wrap}
+  .pill{display:inline-block;padding:4px 10px;border-radius:999px;background:#11152a;border:1px solid #2a3147;color:#a3b0c2}
+  .small{font-size:12px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Head &amp; Neck – 40Q Interactive Quiz</h1>
+      <p class="subtitle">Immediate feedback + explanations • Dark theme • Single‑question mode • Shuffles questions &amp; choices on restart</p>
+      <div class="meter" aria-label="Progress"><div class="fill" id="meterFill"></div></div>
+      <div class="controls">
+        <button class="btn" id="prevBtn" aria-label="Previous question">⬅️ Prev</button>
+        <button class="btn primary" id="nextBtn" aria-label="Next question">Next ➡️</button>
+        <button class="btn ghost" id="revealBtn">Reveal Answer</button>
+        <button class="btn" id="restartBtn" title="Restart & reshuffle">🔄 Restart</button>
+        <span class="pill" id="scorePill">Score: 0 / 0</span>
+        <span class="pill" id="qLeftPill">Remaining: 40</span>
+      </div>
+      <div id="quiz"></div>
+      <div class="footer">
+        <div class="small muted">Keyboard: ← / → to navigate • R to reveal • 🔄 Restart reshuffles Qs & choices</div>
+        <div class="small">Source: Gray’s Anatomy – Head &amp; Neck practice Qs (anatomy, CNs, ENT, vasculature).</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ===== Utilities =====
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+
+// ===== Question Bank (filtered to your lecture list) =====
+const BANK = [
+  {id:14, topic:"Neck / Branchial anomalies", q:"A 22‑year‑old woman has a painless cystic mass at the angle of the mandible, just anterior to SCM. What is the most likely diagnosis?", choices:["Dermoid cyst","Inflamed lymph node","Accessory thyroid tissue","Thyroglossal duct cyst","Lateral cervical (branchial) cyst"], answer:4, explain:"Classic location for a second branchial cleft cyst: anterior to upper SCM near the angle of the mandible (remnant of cervical sinus)."},
+  {id:15, topic:"CSF / Ventricles", q:"A 5‑day‑old infant is diagnosed with noncommunicating hydrocephalus. Which is the most likely cause?", choices:["Obstruction in CSF circulation","Excess CSF production","Increased head size","Impaired arachnoid granulation resorption","Failure of neural tube closure"], answer:0, explain:"Noncommunicating (obstructive) hydrocephalus = blockage within the ventricular system (e.g., aqueductal stenosis)."},
+  {id:17, topic:"Trigeminal – V3", q:"A 50‑year‑old woman develops shingles with vesicles over chin and lower lip. Which nerve carried the virus?", choices:["Auriculotemporal","Buccal","Lesser petrosal","Mental","Infraorbital"], answer:3, explain:"The mental nerve (branch of inferior alveolar, V3) supplies skin of chin and lower lip."},
+  {id:18, topic:"Trigeminal ganglion", q:"A 68‑year‑old with trigeminal neuralgia (tic douloureux). Which ganglion contains the sensory neuron bodies?", choices:["Geniculate","Trigeminal (semilunar/Gasserian)","Inferior glossopharyngeal","Otic","Pterygopalatine"], answer:1, explain:"All primary sensory cell bodies for CN V lie in the trigeminal (semilunar) ganglion."},
+  {id:19, topic:"Cavernous sinus/danger triangle", q:"Cavernous sinus thrombosis from ‘danger triangle’ of face can involve the ophthalmic division. Which symptom is most likely?", choices:["Pain in hard palate","Anesthesia of upper lip","Pain from the eyeball","Pain over lower eyelid","Tingling over buccal region"], answer:2, explain:"Pain from the globe is via nasociliary (V1) → ophthalmic division."},
+  {id:20, topic:"CN XII / Hypoglossal canal", q:"Tumor at hypoglossal canal – which muscle most affected?", choices:["Geniohyoid","Mylohyoid","Palatoglossus","Genioglossus","Thyrohyoid"], answer:3, explain:"CN XII innervates intrinsic/extrinsic tongue (except palatoglossus). Genioglossus protrudes the tongue."},
+  {id:21, topic:"Pterygopalatine ganglion", q:"Dry nasal cavities, no lacrimation, loss of taste from anterior 2/3 tongue. Which structure is most likely involved?", choices:["Auriculotemporal n.","Lesser petrosal n.","Facial n.","Inferior salivatory nucleus","Pterygopalatine ganglion"], answer:4, explain:"PPG carries parasympathetics (via greater petrosal/Vidian) to lacrimal & nasal glands."},
+  {id:22, topic:"Thoracic outlet", q:"CT shows thoracic outlet syndrome. Which symptom is most likely?", choices:["Respiratory problems from phrenic nerve pressure","Reduced arterial supply to thoracic wall","Reduced venous return from head/neck","Numbness in the upper limb","Distention of internal jugular vein"], answer:3, explain:"Compression affects neurovascular bundle to upper limb → paresthesia/weakness (lower trunk/ulnar distribution common)."},
+  {id:23, topic:"Horner’s / cervical sympathetic", q:"Hematoma inferior to right jugular foramen → right miosis + anhidrosis. Which ganglion affected?", choices:["Submandibular","Trigeminal","Superior cervical","Geniculate","Ciliary"], answer:2, explain:"Superior cervical ganglion supplies head sympathetics (pupil dilator, sweat glands). Lesion → Horner’s."},
+  {id:24, topic:"Lingual nerve", q:"Tumor in infratemporal fossa: loss of general sensation from anterior 2/3 tongue, but taste & salivation intact. Which nerve is affected?", choices:["Lingual n. proximal to chorda tympani","Chorda tympani","Inferior alveolar","Lesser petrosal","Glossopharyngeal"], answer:0, explain:"Lesion of lingual n. before it joins chorda tympani removes V3 somatic sensation only; taste & parasympathetic remain (they travel with chorda)."},
+  {id:25, topic:"Jugular foramen", q:"Tumor at jugular foramen – most likely neurologic deficit?", choices:["Loss of tongue movements","Loss of facial expression","Loss of face/scalp sensation","Loss of hearing","Loss of gag reflex"], answer:4, explain:"CN IX & X traverse the foramen; gag reflex (IX afferent, X efferent) is impaired."},
+  {id:26, topic:"Pterion / epidural", q:"Fractured pterion with epidural hematoma. Branches of which artery are injured?", choices:["External carotid","Superficial temporal","Maxillary","Deep temporal","Middle meningeal"], answer:4, explain:"Middle meningeal a. (branch of maxillary) runs deep to pterion → epidural bleed when lacerated."},
+  {id:27, topic:"CN III", q:"Eye down & out with complete ptosis and dilated pupil. Which structure affected?", choices:["Oculomotor nerve","Optic nerve","Facial nerve","Ciliary ganglion","Superior cervical ganglion"], answer:0, explain:"CN III palsy → ptosis (levator palpebrae), ‘down & out’ eye, mydriasis (parasympathetic)."},
+  {id:28, topic:"Scalp spaces", q:"Infected, swollen sutured scalp wound after 3 days. Between which layers is the infection located?", choices:["Periosteum & bone","Aponeurosis & periosteum","Dense connective tissue & aponeurosis","Dense connective tissue & skin","Dermis & epidermis"], answer:1, explain:"Loose areolar layer (‘danger area’) is deep to aponeurosis and superficial to pericranium (periosteum)."},
+  {id:29, topic:"CN X / palate", q:"Uvula deviated to the right. Which nerve is affected?", choices:["Left vagus","Right vagus","Right hypoglossal","Left glossopharyngeal","Right glossopharyngeal"], answer:0, explain:"Uvula deviates away from a vagus lesion; right deviation implies left CN X lesion."},
+  {id:30, topic:"Larynx", q:"Endotracheal tube passes through opening between the vocal folds. Name this opening.", choices:["Piriform recess","Vestibule","Ventricle","Vallecula","Rima glottidis"], answer:4, explain:"The rima glottidis is the space between the true vocal folds."},
+  {id:31, topic:"Sinuses", q:"Left maxillary tooth pain but normal teeth; tapping right maxilla elicits pain. Most likely diagnosis?", choices:["Sphenoid sinusitis","Anterior ethmoidal sinusitis","Posterior ethmoidal sinusitis","Maxillary sinusitis","Frontal sinusitis"], answer:3, explain:"Referred pain from maxillary sinus via superior alveolar branches (V2)."},
+  {id:32, topic:"CN X", q:"Severe headaches with difficulty coughing & swallowing; tumor affects which nerve?", choices:["Mandibular (V3)","Maxillary (V2)","Glossopharyngeal","Vagus","Hypoglossal"], answer:3, explain:"CN X lesion → dysphagia, cough impairment (laryngeal muscles)."},
+  {id:33, topic:"Eustachian tube", q:"Pharyngitis with spread to tympanic cavity: pathway?", choices:["Choanae","Internal acoustic meatus","External acoustic meatus","Pharyngotympanic tube","Pharyngeal recess"], answer:3, explain:"Infection spreads from nasopharynx via the auditory (pharyngotympanic) tube."},
+  {id:34, topic:"Pupillary light reflex", q:"In ED, pupillary light reflex is checked. Which nerves are tested?", choices:["Optic & facial","Optic & oculomotor","Maxillary & facial","Ophthalmic & oculomotor","Ophthalmic & facial"], answer:1, explain:"Afferent = CN II; efferent (constriction) = CN III (parasympathetic)."},
+  {id:35, topic:"SOF syndrome", q:"Diplopia; cannot adduct left eye; absent corneal reflex on left. Lesion location?", choices:["Inferior orbital fissure","Optic canal","Superior orbital fissure","Foramen rotundum","Foramen ovale"], answer:2, explain:"SOF transmits CN III, IV, V1, VI; combined deficits (adduction via III; corneal via V1)."},
+  {id:36, topic:"Hyperacusis", q:"Hyperacusis – injury to which nerve?", choices:["Hypoglossal","Facial","Accessory","Vagus","Glossopharyngeal"], answer:1, explain:"Stapedius is innervated by CN VII; paralysis → hyperacusis."},
+  {id:37, topic:"Arnold’s nerve cough", q:"Otitis externa exam triggers cough. Which nerve irritated?", choices:["Vestibulocochlear","Vagus","Trigeminal","Facial","Accessory"], answer:1, explain:"Auricular branch of vagus (Arnold’s) supplies part of external meatus → cough reflex."},
+  {id:38, topic:"Thyroid surgery", q:"Hoarseness after thyroidectomy. Most likely injured nerve?", choices:["Internal laryngeal","External laryngeal","Recurrent laryngeal","Superior laryngeal","Glossopharyngeal"], answer:2, explain:"Recurrent laryngeal supplies all intrinsic laryngeal muscles except cricothyroid; injury → hoarseness."},
+  {id:39, topic:"Horner’s pupil", q:"Constricted right pupil that does not react to light. Lesion of which structure?", choices:["Oculomotor nerve","Superior cervical ganglion","Nervus intermedius","Edinger–Westphal nucleus","Trigeminal ganglion"], answer:1, explain:"Loss of sympathetics → miosis; described as small ‘fixed’ pupil (Horner’s)."},
+  {id:40, topic:"Lacrimation pathway", q:"Tumor at skull base → decreased tear production. Which nerve injured?", choices:["Chorda tympani","Deep petrosal","Greater petrosal","Lesser petrosal","Nasociliary"], answer:2, explain:"Greater petrosal (from CN VII) carries preganglionic parasympathetics to PPG → lacrimal gland."},
+  {id:41, topic:"Orbital blow‑out", q:"Inferior (blow‑out) orbital fracture – where do orbital contents herniate?", choices:["Ethmoidal sinus","Frontal sinus","Maxillary sinus","Nasal cavity","Sphenoidal sinus"], answer:2, explain:"Orbital floor is maxillary bone → herniation into maxillary sinus."},
+  {id:42, topic:"Face→cavernous", q:"Most direct route for spread of facial infection to cavernous sinus?", choices:["Pterygoid venous plexus","Superior ophthalmic vein","Frontal venous plexus","Basilar venous plexus","Parietal emissary vein"], answer:1, explain:"Angular → superior ophthalmic vein drains to cavernous sinus."},
+  {id:43, topic:"Mastoiditis surgery", q:"Post‑mastoiditis surgery: right mouth corner droops, cannot close right eye, food collects in right vestibule. Which nerve injured?", choices:["Glossopharyngeal","Vagus","Facial","Maxillary (V2)","Mandibular (V3)"], answer:2, explain:"CN VII palsy → facial paralysis; buccinator/orbicularis oculi deficits."},
+  {id:44, topic:"Circle of Willis", q:"Which vessel does NOT contribute to the arterial circle (of Willis)?", choices:["Anterior communicating artery","Posterior communicating artery","Middle cerebral artery","Internal carotid artery","Posterior cerebral artery"], answer:2, explain:"MCA is a terminal branch of ICA and not part of the circle."},
+  {id:45, topic:"Mastoiditis → sinus", q:"Chronic mastoiditis can erode bone and spread to which venous sinus most commonly?", choices:["Superior sagittal","Inferior sagittal","Straight","Cavernous","Sigmoid"], answer:4, explain:"Mastoid air cells communicate closely with sigmoid sinus."},
+  {id:46, topic:"IAM contents", q:"Hearing loss + loss of taste/drooling; tumor compresses nerve entering skull through which opening?", choices:["Foramen ovale","Foramen rotundum","Internal acoustic meatus","Jugular foramen","Superior orbital fissure"], answer:2, explain:"IAM transmits CN VII & VIII; lesions → facial paralysis/taste loss + hearing issues."},
+  {id:47, topic:"Lower lip cancer nodes", q:"Squamous cell carcinoma of lower lip: first lymph nodes involved?", choices:["Occipital","Parotid","Retropharyngeal","Jugulodigastric","Submental"], answer:4, explain:"Lower lip (central) drains initially to submental nodes."},
+  {id:48, topic:"Cavernous ICA aneurysm", q:"ICA aneurysm inside cavernous sinus – which nerve typically affected first?", choices:["Abducens","Oculomotor","Ophthalmic (V1)","Maxillary (V2)","Trochlear"], answer:0, explain:"CN VI runs centrally with ICA in the cavernous sinus → earliest affected."},
+  {id:49, topic:"Tooth extraction", q:"After lower 3rd molar extraction, loss of general sense & taste anterior 2/3 tongue. Injured nerve?", choices:["Auriculotemporal","Chorda tympani","Lingual","Mental","Inferior alveolar"], answer:2, explain:"Both general sensory (V3) and taste (VII via chorda) run together on the lingual nerve."},
+  {id:50, topic:"TMJ pain", q:"TMJ arthritis with severe ear pain – which nerve conducts pain?", choices:["Facial","Auriculotemporal","Lesser petrosal","Vestibulocochlear","Chorda tympani"], answer:1, explain:"Auriculotemporal (V3) supplies TMJ capsule and external acoustic meatus skin."},
+  {id:51, topic:"Parotid parasympathetics", q:"Location of postganglionic parasympathetic neurons directly innervating parotid gland?", choices:["Trigeminal (semilunar) ganglion","Inferior salivatory nucleus","Superior cervical ganglion","Otic ganglion","Submandibular ganglion"], answer:3, explain:"CN IX → lesser petrosal → otic ganglion → auriculotemporal → parotid."},
+  {id:52, topic:"Arachnoid villi", q:"Arachnoid villi allow CSF to pass between which spaces?", choices:["Choroid plexus → subdural","Subarachnoid → superior sagittal sinus","Subdural → cavernous sinus","Superior sagittal sinus → jugular vein","Epidural → subdural"], answer:1, explain:"CSF drains from subarachnoid space into venous sinuses (esp. superior sagittal)."},
+  {id:53, topic:"Corneal reflex afferent", q:"Corneal reflex is present. Afferent limb nerve?", choices:["Frontal","Lacrimal","Nasociliary","Oculomotor","Optic"], answer:2, explain:"Afferent is nasociliary branch of V1; efferent is facial (orbicularis oculi)."},
+  {id:54, topic:"Kiesselbach’s area", q:"Severe anterior epistaxis from Kiesselbach’s area involves anastomoses mostly between which arteries?", choices:["Ascending palatine & ascending pharyngeal","Posterior superior alveolar & accessory meningeal","Posterior ethmoidal (lateral br.) & middle meningeal","Septal branches of sphenopalatine & superior labial","Descending palatine & tonsillar br. of pharyngeal"], answer:3, explain:"Kiesselbach’s plexus on the anterior septum: sphenopalatine (V2) + superior labial (facial) among others."}
+];
+
+// ===== Build the working set (40 Qs) and shuffle choices =====
+function buildQuestions() {
+  const pool = BANK.slice(); // copy
+  // Already exactly 40 items; shuffle order
+  shuffle(pool);
+  // Shuffle choices within each question and remap the answer index
+  return pool.map(q => {
+    const idxs = q.choices.map((_,i)=>i);
+    shuffle(idxs);
+    const shuffledChoices = idxs.map(i=>q.choices[i]);
+    const newAnswer = idxs.indexOf(q.answer);
+    return {...q, choices:shuffledChoices, answer:newAnswer};
+  });
+}
+
+let QUESTIONS = buildQuestions();
+let idx = 0;
+let score = 0;
+let userPicks = new Array(QUESTIONS.length).fill(-1); // -1 = not answered
+
+const quizEl = document.getElementById('quiz');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const revealBtn = document.getElementById('revealBtn');
+const restartBtn = document.getElementById('restartBtn');
+const scorePill = document.getElementById('scorePill');
+const qLeftPill = document.getElementById('qLeftPill');
+const meterFill = document.getElementById('meterFill');
+
+function render() {
+  const q = QUESTIONS[idx];
+  const total = QUESTIONS.length;
+  meterFill.style.width = ((idx)/ (total-1))*100 + '%';
+
+  const answeredCount = userPicks.filter(v => v !== -1).length;
+  scorePill.textContent = `Score: ${score} / ${answeredCount}`;
+  qLeftPill.textContent = `Remaining: ${total - answeredCount}`;
+
+  // Build markup
+  let html = `
+    <div class="muted">Question <span class="qnum">${idx+1}</span> / ${total} · <span class="topic">${q.topic}</span></div>
+    <div class="question">${q.q}</div>
+    <div class="choices" role="radiogroup" aria-label="Answer choices">
+  `;
+  q.choices.forEach((c,i)=>{
+    html += `
+      <label class="choice" id="choice-${i}">
+        <input type="radio" name="choice" value="${i}" ${userPicks[idx]===i ? 'checked' : ''} />
+        <div>${String.fromCharCode(65+i)}. ${c}</div>
+      </label>`;
+  });
+  html += `</div><div id="explain" class="explain ${userPicks[idx]===-1?'hidden':''}"></div>`;
+  quizEl.innerHTML = html;
+
+  // Attach handlers
+  q.choices.forEach((_,i)=>{
+    const lab = document.getElementById(`choice-${i}`);
+    lab.addEventListener('click', ()=> onPick(i));
+  });
+
+  // If already answered, show feedback styling
+  if (userPicks[idx] !== -1) {
+    applyFeedback(userPicks[idx]);
+  }
+}
+
+function applyFeedback(pick){
+  const q = QUESTIONS[idx];
+  const correct = pick === q.answer;
+  const choices = [...document.querySelectorAll('.choice')];
+  choices.forEach((el,j)=>{
+    el.classList.remove('correct','incorrect');
+    if(j===q.answer) el.classList.add('correct');
+    if(j===pick && j!==q.answer) el.classList.add('incorrect');
+    el.querySelector('input').disabled = true;
+  });
+  const exp = document.getElementById('explain');
+  exp.classList.remove('hidden');
+  exp.classList.toggle('correct', correct);
+  exp.classList.toggle('incorrect', !correct);
+  exp.innerHTML = `<strong>${correct? 'Correct ✅' : 'Incorrect ❌'}</strong><br>${q.explain}`;
+}
+
+function onPick(i){
+  const wasAnswered = userPicks[idx] !== -1;
+  userPicks[idx] = i;
+  const q = QUESTIONS[idx];
+  const correct = i === q.answer;
+  if(!wasAnswered && correct) score++;
+  if(wasAnswered){
+    // Adjust score if user changes selection (shouldn't normally happen since we disable inputs after pick)
+    // but just in case: recalc score accurately
+    score = userPicks.reduce((acc, pick, k)=> acc + (pick !== -1 && QUESTIONS[k].answer === pick ? 1 : 0), 0);
+  }
+  applyFeedback(i);
+  const answeredCount = userPicks.filter(v => v !== -1).length;
+  scorePill.textContent = `Score: ${score} / ${answeredCount}`;
+  qLeftPill.textContent = `Remaining: ${QUESTIONS.length - answeredCount}`;
+}
+
+function reveal(){ onPick(QUESTIONS[idx].answer); }
+function next(){ if(idx < QUESTIONS.length-1){ idx++; render(); } }
+function prev(){ if(idx > 0){ idx--; render(); } }
+
+nextBtn.addEventListener('click', next);
+prevBtn.addEventListener('click', prev);
+revealBtn.addEventListener('click', reveal);
+restartBtn.addEventListener('click', ()=>{
+  // Rebuild and reshuffle everything
+  QUESTIONS = buildQuestions();
+  idx = 0;
+  score = 0;
+  userPicks = new Array(QUESTIONS.length).fill(-1);
+  render();
+});
+
+window.addEventListener('keydown', (e)=>{
+  if(e.key==='ArrowRight') next();
+  if(e.key==='ArrowLeft') prev();
+  if(e.key.toLowerCase()==='r') reveal();
+});
+
+// Initial render
+render();
+</script>
+</body>
+</html>
